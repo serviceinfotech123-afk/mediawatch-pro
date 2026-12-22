@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediaWatch PRO - نظام رصد وأرشفة المواد السمعية والبصرية</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Cairo for clean bilingual typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'sans-serif'],
+            latin: ['Inter', 'Cairo', 'sans-serif']
+          },
+          colors: {
+            navy: {
+              950: '#0b1120',
+              900: '#111827',
+              800: '#1e293b',
+              700: '#334155',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+    }
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+    .latin-text {
+      font-family: 'Inter', 'Cairo', sans-serif;
+      direction: ltr;
+      display: inline-block;
+    }
+    .modal-backdrop {
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased overflow-x-hidden">
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/60 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+    <aside id="sidebar" class="fixed lg:static inset-y-0 right-0 z-40 w-80 max-w-[85vw] bg-navy-900 text-slate-100 flex flex-col border-l border-slate-800 shadow-xl transform translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-bold tracking-tight text-white truncate latin-text">MediaWatch PRO</h1>
+            <p class="text-[11px] text-blue-300 font-medium leading-tight">نظام رصد وأرشفة المواد السمعية والبصرية</p>
+            <p class="text-[10px] text-slate-400 truncate latin-text">Système d'Archivage Audio & Vidéo</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="lg:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" aria-label="إغلاق القائمة">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 border-b border-slate-800">
+        <button onclick="openEntryModal()" class="w-full flex items-center justify-center gap-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold py-3 px-4 rounded-xl shadow-lg shadow-blue-900/40 transition-all active:scale-[0.98]">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          <div class="text-right leading-tight">
+            <div class="text-sm">إضافة مادة (صوت وصورة)</div>
+            <div class="text-[11px] text-blue-100 font-normal latin-text">Ajouter un enregistrement</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto sidebar-scroll p-3 space-y-1">
+        <div class="px-3 py-2 flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">التصنيفات / CATEGORIES</span>
+          <span id="sidebarTotalCount" class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full font-semibold">0</span>
+        </div>
+
+        <button id="cat-btn-ALL" onclick="selectCategory('ALL')" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors text-right">
+          <span class="flex items-center gap-2.5 truncate">
+            <svg class="w-4 h-4 shrink-0 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+            </svg>
+            <span class="font-semibold">الكل / Tous</span>
+          </span>
+          <span id="badge-ALL" class="text-xs px-2 py-0.5 rounded-full font-semibold">0</span>
+        </button>
+
+        <div id="categoryList" class="space-y-1 pt-1"></div>
+      </div>
+
+      <div class="p-4 border-t border-slate-800 text-xs text-slate-400 flex items-center justify-between">
+        <span>مجلد الوسائط: <code class="text-blue-300">videos/</code></span>
+        <span class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          GitHub Ready
+        </span>
+      </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col min-w-0">
+
+      <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+        <div class="px-4 sm:px-6 py-4 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <button onclick="toggleSidebar(true)" class="lg:hidden p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700" aria-label="فتح القائمة">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+              </button>
+              <div class="min-w-0">
+                <h2 id="activeCategoryTitle" class="text-lg sm:text-xl font-bold text-slate-900 truncate">الكل / Tous</h2>
+                <p class="text-xs text-slate-500">يمكنك ربط كل مادة برابط مباشر (URL) أو بملف داخل مجلد <code class="bg-slate-100 px-1.5 py-0.5 rounded">videos/</code> بجانب <code class="bg-slate-100 px-1.5 py-0.5 rounded">index.html</code></p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors border border-slate-200">
+                <span>تصدير JSON</span>
+              </button>
+
+              <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors border border-emerald-200">
+                <span>تصدير CSV</span>
+              </button>
+
+              <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition-colors border border-indigo-200 cursor-pointer">
+                <span>استيراد JSON</span>
+                <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importJSON(event)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+            <div class="lg:col-span-6 relative">
+              <input id="searchInput" type="text" oninput="renderTable()" placeholder="بحث بالعنوان، المصدر، الوصف أو اسم الملف..." class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all" />
+            </div>
+
+            <div class="lg:col-span-3">
+              <select id="typeFilter" onchange="renderTable()" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all">
+                <option value="ALL">النوع: الكل / Tous</option>
+                <option value="video">Vidéo (صورة وصوت)</option>
+                <option value="audio">Audio (صوت فقط)</option>
+              </select>
+            </div>
+
+            <div class="lg:col-span-3 flex gap-2">
+              <input id="dateFilter" type="date" onchange="renderTable()" class="flex-1 min-w-0 px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all" />
+              <button onclick="clearFilters()" class="px-3 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl border border-slate-200 shrink-0">
+                مسح
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <section class="flex-1 p-4 sm:p-6">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500 font-medium">إجمالي المواد</p>
+            <p id="statTotal" class="text-2xl font-bold text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500 font-medium">فيديو (صورة وصوت)</p>
+            <p id="statVideo" class="text-2xl font-bold text-indigo-600 mt-0.5">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500 font-medium">صوت فقط (Audio)</p>
+            <p id="statAudio" class="text-2xl font-bold text-emerald-600 mt-0.5">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500 font-medium">نتائج العرض الحالي</p>
+            <p id="statFiltered" class="text-2xl font-bold text-slate-700 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase font-semibold">
+                <tr>
+                  <th class="px-4 py-3.5 w-14 text-center">المادة</th>
+                  <th class="px-4 py-3.5">العنوان / الملف</th>
+                  <th class="px-4 py-3.5">التصنيف / Catégorie</th>
+                  <th class="px-4 py-3.5">النوع / Type</th>
+                  <th class="px-4 py-3.5">المدة</th>
+                  <th class="px-4 py-3.5">تاريخ ووقت البث</th>
+                  <th class="px-4 py-3.5">المصدر / Source</th>
+                  <th class="px-4 py-3.5 text-center w-36">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="recordsTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <div id="emptyState" class="hidden py-16 px-4 text-center">
+            <h3 class="text-base font-bold text-slate-800">لا توجد مواد مطابقة للبحث</h3>
+            <p class="text-sm text-slate-500 mt-1">يمكنك إضافة مادة صوتية أو مرئية جديدة أو مسح الفلاتر الحالية.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <div id="entryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 modal-backdrop">
+    <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="modalTitle" class="text-lg font-bold text-slate-900">إدخال مادة جديدة</h3>
+          <p class="text-xs text-slate-500">يمكنك اختيار ملف من مجلد <code class="bg-slate-200 px-1 rounded">videos/</code> أو إدخال رابط مباشر (URL)</p>
+        </div>
+        <button onclick="closeEntryModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70">✕</button>
+      </div>
+
+      <form id="entryForm" onsubmit="saveEntry(event)" class="p-6 overflow-y-auto space-y-5 flex-1">
+        <input type="hidden" id="entryId" />
+
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">العنوان / Titre *</label>
+          <input id="entryTitle" type="text" required class="w-full px-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">التصنيف / Catégorie *</label>
+            <select id="entryCategory" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">نوع المادة</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="typeBtnVideo" onclick="setMediaType('video')" class="py-2.5 px-3 rounded-xl border text-sm font-semibold">Vidéo</button>
+              <button type="button" id="typeBtnAudio" onclick="setMediaType('audio')" class="py-2.5 px-3 rounded-xl border text-sm font-semibold">Audio</button>
+            </div>
+            <input type="hidden" id="entryType" value="video" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">المصدر / Source *</label>
+            <input id="entrySource" list="channelSuggestions" type="text" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl" />
+            <datalist id="channelSuggestions">
+              <option value="Al Aoula"></option>
+              <option value="2M"></option>
+              <option value="Medi1 TV"></option>
+              <option value="M24 TV"></option>
+              <option value="Radio National"></option>
+              <option value="Medina FM"></option>
+              <option value="Chaîne Inter"></option>
+            </datalist>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">تاريخ ووقت البث *</label>
+            <input id="entryDateTime" type="datetime-local" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">المدة</label>
+            <input id="entryDuration" type="text" placeholder="00:02:30" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl latin-text" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">رابط مباشر للفيديو أو الصوت (اختياري لنسخة الويب)</label>
+          <input id="entryMediaUrl" type="url" placeholder="https://example.com/clip.mp4" class="w-full px-4 py-2.5 text-sm border border-slate-300 rounded-xl latin-text focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+          <label class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer min-h-[160px]">
+            <span class="text-sm font-semibold text-slate-700">اختيار ملف الفيديو أو الصوت</span>
+            <span class="text-xs text-slate-500 mt-1 latin-text">MP4, MP3, WAV</span>
+            <span id="selectedFileName" class="text-xs font-semibold text-blue-600 mt-2 break-all"></span>
+            <input id="entryFileInput" type="file" accept="video/*,audio/*" class="hidden" onchange="handleFileSelect(event)" />
+          </label>
+
+          <div class="bg-slate-900 rounded-2xl p-3 flex flex-col items-center justify-center text-slate-300 min-h-[160px]">
+            <span class="text-[11px] text-slate-400 mb-2">معاينة مباشرة</span>
+            <video id="modalVideoPreview" controls class="w-full max-h-36 rounded-lg hidden bg-black"></video>
+            <audio id="modalAudioPreview" controls class="w-full hidden"></audio>
+            <div id="modalPreviewPlaceholder" class="text-center text-xs text-slate-400 py-4">اختر ملفاً للمعاينة</div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">الوصف والكلمات المفتاحية</label>
+          <textarea id="entrySummary" rows="3" class="w-full px-4 py-2.5 text-sm border border-slate-300 rounded-xl resize-none"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeEntryModal()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200">إلغاء</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Player Modal -->
+  <div id="playerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/75 modal-backdrop">
+    <div class="bg-slate-900 text-white w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-700 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="playerTitle" class="text-base font-bold truncate"></h3>
+          <p id="playerMeta" class="text-xs text-slate-400 mt-0.5 truncate"></p>
+        </div>
+        <button onclick="closePlayerModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800">✕</button>
+      </div>
+      <div class="p-5 flex flex-col items-center justify-center bg-black/50 min-h-[260px]">
+        <video id="modalPlayerVideo" controls class="w-full max-h-[60vh] rounded-xl hidden bg-black"></video>
+        <div id="modalPlayerAudioWrap" class="w-full max-w-lg hidden flex-col items-center gap-4 py-6">
+          <audio id="modalPlayerAudio" controls class="w-full"></audio>
+        </div>
+        <div id="modalPlayerNoFile" class="hidden text-center max-w-md py-6 space-y-2">
+          <p class="text-sm text-amber-300 font-semibold">تعذر العثور على ملف الوسائط</p>
+          <p id="playerExpectedPath" class="text-xs text-blue-300 latin-text bg-slate-800 px-3 py-2 rounded-lg"></p>
+          <p class="text-xs text-slate-400">تأكد من إضافة رابط مباشر (URL) أو وضع الملف داخل مجلد <code class="text-white">videos/</code> بجانب <code class="text-white">index.html</code>.</p>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-800/60 border-t border-slate-800 text-xs text-slate-300">
+        <span class="font-semibold text-slate-200">الملخص: </span>
+        <span id="playerSummary">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Modal -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 modal-backdrop">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 p-6 text-center">
+      <h3 class="text-base font-bold text-slate-900">تأكيد حذف المادة</h3>
+      <p class="text-sm text-slate-500 mt-1">هل أنت متأكد من رغبتك في حذف هذه المادة من الأرشيف؟</p>
+      <div class="mt-6 flex items-center justify-center gap-3">
+        <button onclick="closeDeleteModal()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200">إلغاء</button>
+        <button onclick="confirmDelete()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700">نعم، حذف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-5 z-[60] hidden items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium">
+    <span id="toastIcon" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toastMessage"></span>
+  </div>
+
+  <script>
+    const CATEGORIES = [
+      'PRIMATURE',
+      'CHEFFE DU GOUVERNEMENT ET EXECUTIF',
+      'DIRIGEANTS DU PAM',
+      'MEMBRES DU GOUVERNEMENT',
+      'PARTIS MAJORITE ET OPPOSITION',
+      'ECONOMIE ET FINANCES PUBLIQUES',
+      "POUVOIR D'ACHAT ET PRIX",
+      'SERVICES PUBLICS ET ATTENTES SOCIALES',
+      'TERRITOIRES ET GRANDS CHANTIERS',
+      'INTEGRITE SCANDALES ET GOUVERNANCE',
+      'DIPLOMATIE ET IMAGE DU MAROC'
+    ];
+
+    const STORAGE_KEY = 'mediawatch_pro_records_v2';
+    const sessionMediaURLs = new Map();
+
+    let records = [];
+    let selectedCategory = 'ALL';
+    let pendingDeleteId = null;
+    let tempUploadedUrl = null;
+    let tempUploadedName = null;
+
+    function getRelativeMediaPath(rec) {
+      if (!rec) return '';
+      if (rec.mediaUrl) return rec.mediaUrl;
+      if (!rec.fileName) return '';
+      const cleanName = encodeURIComponent(rec.fileName);
+      return `videos/${cleanName}`;
+    }
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            records = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      records = [];
+    }
+
+    function saveRecordsToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function initCategoryDropdown() {
+      const select = document.getElementById('entryCategory');
+      select.innerHTML = CATEGORIES.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
+    }
+
+    function renderSidebar() {
+      const listEl = document.getElementById('categoryList');
+      const total = records.length;
+      document.getElementById('sidebarTotalCount').textContent = total;
+      document.getElementById('badge-ALL').textContent = total;
+
+      const allBtn = document.getElementById('cat-btn-ALL');
+      if (selectedCategory === 'ALL') {
+        allBtn.className = 'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm bg-blue-600 text-white';
+        document.getElementById('badge-ALL').className = 'text-xs px-2 py-0.5 rounded-full font-semibold bg-white/20 text-white';
+      } else {
+        allBtn.className = 'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-800';
+        document.getElementById('badge-ALL').className = 'text-xs px-2 py-0.5 rounded-full font-semibold bg-slate-800 text-slate-300';
+      }
+
+      listEl.innerHTML = CATEGORIES.map(cat => {
+        const count = records.filter(r => r.category === cat).length;
+        const isActive = selectedCategory === cat;
+        return `
+          <button onclick="selectCategory('${escapeJs(cat)}')" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-left ${isActive ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800'}">
+            <span class="truncate latin-text flex-1">${escapeHtml(cat)}</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold ${isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-400'}">${count}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      document.getElementById('activeCategoryTitle').textContent = cat === 'ALL' ? 'الكل / Tous' : cat;
+      renderSidebar();
+      renderTable();
+      toggleSidebar(false);
+    }
+
+    function getFilteredRecords() {
+      const search = document.getElementById('searchInput').value.trim().toLowerCase();
+      const type = document.getElementById('typeFilter').value;
+      const date = document.getElementById('dateFilter').value;
+
+      return records.filter(r => {
+        if (selectedCategory !== 'ALL' && r.category !== selectedCategory) return false;
+        if (type !== 'ALL' && r.type !== type) return false;
+        if (date && !String(r.dateTime || '').startsWith(date)) return false;
+        if (search) {
+          const hay = `${r.title} ${r.source} ${r.summary} ${r.category} ${r.fileName || ''} ${r.mediaUrl || ''}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      }).sort((a, b) => String(b.dateTime).localeCompare(String(a.dateTime)));
+    }
+
+    function renderTable() {
+      const filtered = getFilteredRecords();
+      const tbody = document.getElementById('recordsTableBody');
+      const empty = document.getElementById('emptyState');
+
+      document.getElementById('statTotal').textContent = records.length;
+      document.getElementById('statVideo').textContent = records.filter(r => r.type === 'video').length;
+      document.getElementById('statAudio').textContent = records.filter(r => r.type === 'audio').length;
+      document.getElementById('statFiltered').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      tbody.innerHTML = filtered.map(r => {
+        const isVideo = r.type === 'video';
+        const subLabel = r.mediaUrl ? 'رابط مباشر (URL)' : (r.fileName ? `videos/${r.fileName}` : '');
+        return `
+          <tr class="hover:bg-blue-50/40 transition-colors">
+            <td class="px-4 py-3.5 text-center">
+              <button onclick="openPlayerModal('${escapeJs(r.id)}')" class="w-10 h-10 rounded-xl flex items-center justify-center mx-auto ${isVideo ? 'bg-indigo-100 text-indigo-600' : 'bg-emerald-100 text-emerald-600'}">▶</button>
+            </td>
+            <td class="px-4 py-3.5 max-w-xs">
+              <div class="font-semibold text-slate-900 line-clamp-2">${escapeHtml(r.title)}</div>
+              ${subLabel ? `<div class="text-[11px] text-blue-600 latin-text mt-0.5 truncate">${escapeHtml(subLabel)}</div>` : ''}
+            </td>
+            <td class="px-4 py-3.5"><span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 latin-text">${escapeHtml(r.category)}</span></td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs font-semibold">${isVideo ? 'Vidéo' : 'Audio'}</td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs font-mono latin-text">${escapeHtml(r.duration || '--:--')}</td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs latin-text">${escapeHtml(formatDateTime(r.dateTime))}</td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs font-semibold latin-text">${escapeHtml(r.source)}</td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              <div class="flex items-center justify-center gap-1.5">
+                <button onclick="openPlayerModal('${escapeJs(r.id)}')" class="px-2.5 py-1.5 rounded-lg text-xs text-blue-600 bg-blue-50 hover:bg-blue-100">تشغيل</button>
+                <button onclick="openEntryModal('${escapeJs(r.id)}')" class="px-2.5 py-1.5 rounded-lg text-xs text-slate-600 bg-slate-100 hover:bg-slate-200">تعديل</button>
+                <button onclick="askDelete('${escapeJs(r.id)}')" class="px-2.5 py-1.5 rounded-lg text-xs text-red-600 bg-red-50 hover:bg-red-100">حذف</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function clearFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('typeFilter').value = 'ALL';
+      document.getElementById('dateFilter').value = '';
+      renderTable();
+    }
+
+    function openEntryModal(editId = null) {
+      const modal = document.getElementById('entryModal');
+      document.getElementById('entryForm').reset();
+      tempUploadedUrl = null;
+      tempUploadedName = null;
+      resetModalPreview();
+
+      if (editId) {
+        const rec = records.find(r => r.id === editId);
+        if (!rec) return;
+        document.getElementById('modalTitle').textContent = 'تعديل المادة';
+        document.getElementById('entryId').value = rec.id;
+        document.getElementById('entryTitle').value = rec.title;
+        document.getElementById('entryCategory').value = rec.category;
+        document.getElementById('entrySource').value = rec.source;
+        document.getElementById('entryDateTime').value = rec.dateTime;
+        document.getElementById('entryDuration').value = rec.duration || '';
+        document.getElementById('entryMediaUrl').value = rec.mediaUrl || '';
+        document.getElementById('entrySummary').value = rec.summary || '';
+        setMediaType(rec.type);
+        if (rec.fileName) {
+          document.getElementById('selectedFileName').textContent = `videos/${rec.fileName}`;
+        }
+      } else {
+        document.getElementById('modalTitle').textContent = 'إدخال مادة جديدة';
+        document.getElementById('entryId').value = '';
+        document.getElementById('entryCategory').value = selectedCategory !== 'ALL' ? selectedCategory : CATEGORIES[0];
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        document.getElementById('entryDateTime').value = now.toISOString().slice(0, 16);
+        setMediaType('video');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEntryModal() {
+      const modal = document.getElementById('entryModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      resetModalPreview();
+    }
+
+    function setMediaType(type) {
+      document.getElementById('entryType').value = type;
+      const vBtn = document.getElementById('typeBtnVideo');
+      const aBtn = document.getElementById('typeBtnAudio');
+      vBtn.className = type === 'video'
+        ? 'py-2.5 px-3 rounded-xl border text-sm font-semibold bg-indigo-50 border-indigo-500 text-indigo-700'
+        : 'py-2.5 px-3 rounded-xl border text-sm font-semibold bg-white border-slate-300 text-slate-600';
+      aBtn.className = type === 'audio'
+        ? 'py-2.5 px-3 rounded-xl border text-sm font-semibold bg-emerald-50 border-emerald-500 text-emerald-700'
+        : 'py-2.5 px-3 rounded-xl border text-sm font-semibold bg-white border-slate-300 text-slate-600';
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const detectedType = file.type.startsWith('video/') ? 'video' : (file.type.startsWith('audio/') ? 'audio' : document.getElementById('entryType').value);
+      setMediaType(detectedType);
+      tempUploadedUrl = URL.createObjectURL(file);
+      tempUploadedName = file.name;
+      document.getElementById('selectedFileName').textContent = `videos/${file.name}`;
+      showModalPreview(tempUploadedUrl, detectedType);
+    }
+
+    function showModalPreview(url, type) {
+      const v = document.getElementById('modalVideoPreview');
+      const a = document.getElementById('modalAudioPreview');
+      document.getElementById('modalPreviewPlaceholder').classList.add('hidden');
+      if (type === 'video') {
+        a.classList.add('hidden');
+        a.pause();
+        v.src = url;
+        v.classList.remove('hidden');
+        v.onloadedmetadata = () => autoFillDuration(v.duration);
+      } else {
+        v.classList.add('hidden');
+        v.pause();
+        a.src = url;
+        a.classList.remove('hidden');
+        a.onloadedmetadata = () => autoFillDuration(a.duration);
+      }
+    }
+
+    function resetModalPreview() {
+      const v = document.getElementById('modalVideoPreview');
+      const a = document.getElementById('modalAudioPreview');
+      v.pause(); v.removeAttribute('src'); v.classList.add('hidden');
+      a.pause(); a.removeAttribute('src'); a.classList.add('hidden');
+      document.getElementById('modalPreviewPlaceholder').classList.remove('hidden');
+      document.getElementById('selectedFileName').textContent = '';
+    }
+
+    function autoFillDuration(seconds) {
+      const input = document.getElementById('entryDuration');
+      if (!seconds || isNaN(seconds) || input.value.trim() !== '') return;
+      const hrs = Math.floor(seconds / 3600);
+      const mins = Math.floor((seconds % 3600) / 60);
+      const secs = Math.floor(seconds % 60);
+      input.value = [hrs, mins, secs].map(n => String(n).padStart(2, '0')).join(':');
+    }
+
+    function saveEntry(event) {
+      event.preventDefault();
+      const existingId = document.getElementById('entryId').value;
+      const id = existingId || 'rec-' + Date.now();
+      const prev = existingId ? records.find(r => r.id === id) : null;
+
+      const newRecord = {
+        id,
+        title: document.getElementById('entryTitle').value.trim(),
+        category: document.getElementById('entryCategory').value,
+        type: document.getElementById('entryType').value,
+        source: document.getElementById('entrySource').value.trim(),
+        dateTime: document.getElementById('entryDateTime').value,
+        duration: document.getElementById('entryDuration').value.trim() || '00:00:00',
+        mediaUrl: document.getElementById('entryMediaUrl').value.trim(),
+        summary: document.getElementById('entrySummary').value.trim(),
+        fileName: tempUploadedName || (prev ? prev.fileName : '')
+      };
+
+      if (tempUploadedUrl) {
+        sessionMediaURLs.set(id, tempUploadedUrl);
+      }
+
+      if (existingId && prev) {
+        const idx = records.findIndex(r => r.id === id);
+        records[idx] = newRecord;
+        showToast('تم تحديث المادة بنجاح');
+      } else {
+        records.unshift(newRecord);
+        showToast('تمت إضافة المادة الجديدة');
+      }
+
+      saveRecordsToStorage();
+      renderSidebar();
+      renderTable();
+      closeEntryModal();
+    }
+
+    function openPlayerModal(id) {
+      const rec = records.find(r => r.id === id);
+      if (!rec) return;
+
+      document.getElementById('playerTitle').textContent = rec.title;
+      document.getElementById('playerMeta').textContent = `${rec.source} • ${rec.category} • ${formatDateTime(rec.dateTime)}`;
+      document.getElementById('playerSummary').textContent = rec.summary || 'لا يوجد ملخص مضاف.';
+
+      const v = document.getElementById('modalPlayerVideo');
+      const aWrap = document.getElementById('modalPlayerAudioWrap');
+      const a = document.getElementById('modalPlayerAudio');
+      const noFile = document.getElementById('modalPlayerNoFile');
+      const expectedPathEl = document.getElementById('playerExpectedPath');
+
+      v.classList.add('hidden');
+      aWrap.classList.add('hidden');
+      noFile.classList.add('hidden');
+
+      const relativePath = getRelativeMediaPath(rec);
+      const sessionUrl = sessionMediaURLs.get(rec.id);
+      const targetSrc = relativePath || sessionUrl || '';
+
+      if (!targetSrc) {
+        expectedPathEl.textContent = 'لم يتم ربط ملف أو رابط بهذا السجل';
+        noFile.classList.remove('hidden');
+      } else if (rec.type === 'video') {
+        v.onerror = () => {
+          if (sessionUrl && v.src !== sessionUrl) {
+            v.src = sessionUrl;
+            v.load();
+          } else {
+            v.classList.add('hidden');
+            expectedPathEl.textContent = rec.mediaUrl || `videos/${rec.fileName}`;
+            noFile.classList.remove('hidden');
+          }
+        };
+        v.src = targetSrc;
+        v.classList.remove('hidden');
+        v.load();
+      } else {
+        a.onerror = () => {
+          if (sessionUrl && a.src !== sessionUrl) {
+            a.src = sessionUrl;
+            a.load();
+          } else {
+            aWrap.classList.add('hidden');
+            expectedPathEl.textContent = rec.mediaUrl || `videos/${rec.fileName}`;
+            noFile.classList.remove('hidden');
+          }
+        };
+        a.src = targetSrc;
+        aWrap.classList.remove('hidden');
+        aWrap.classList.add('flex');
+        a.load();
+      }
+
+      const modal = document.getElementById('playerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePlayerModal() {
+      const v = document.getElementById('modalPlayerVideo');
+      const a = document.getElementById('modalPlayerAudio');
+      v.pause();
+      a.pause();
+      const modal = document.getElementById('playerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function askDelete(id) {
+      pendingDeleteId = id;
+      const modal = document.getElementById('deleteModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      const modal = document.getElementById('deleteModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmDelete() {
+      if (!pendingDeleteId) return;
+      records = records.filter(r => r.id !== pendingDeleteId);
+      sessionMediaURLs.delete(pendingDeleteId);
+      saveRecordsToStorage();
+      renderSidebar();
+      renderTable();
+      closeDeleteModal();
+      showToast('تم حذف المادة');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `MediaWatch_PRO_Backup_${getTodayStamp()}.json`);
+      showToast('تم تصدير JSON');
+    }
+
+    function exportCSV() {
+      const headers = ['ID', 'Title', 'Category', 'Type', 'Duration', 'DateTime', 'Source', 'FileName', 'MediaURL', 'Summary'];
+      const rows = records.map(r => [
+        r.id, r.title, r.category, r.type, r.duration, r.dateTime, r.source, r.fileName, r.mediaUrl, r.summary
+      ].map(cell => `"${String(cell || '').replace(/"/g, '""')}"`).join(','));
+      const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, `MediaWatch_PRO_Archive_${getTodayStamp()}.csv`);
+      showToast('تم تصدير CSV');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported)) throw new Error('Invalid');
+          records = imported;
+          saveRecordsToStorage();
+          renderSidebar();
+          renderTable();
+          showToast(`تم استيراد ${records.length} مادة`);
+        } catch {
+          showToast('ملف JSON غير صالح', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function toggleSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebarOverlay');
+      sidebar.classList.toggle('translate-x-full', !open);
+      overlay.classList.toggle('hidden', !open);
+    }
+
+    function formatDateTime(dt) {
+      return dt ? dt.replace('T', ' ') : '—';
+    }
+
+    function getTodayStamp() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function escapeJs(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      document.getElementById('toastIcon').className = `w-2.5 h-2.5 rounded-full ${type === 'error' ? 'bg-red-400' : 'bg-emerald-400'}`;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }, 3000);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadRecords();
+      initCategoryDropdown();
+      renderSidebar();
+      renderTable();
+    });
+  </script>
+</body>
+</html>
